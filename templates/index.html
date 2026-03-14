@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word Search Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #2d3748;
+      color: white;
+      padding: 1.25rem 2rem;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .container {
+      display: flex;
+      gap: 2rem;
+      padding: 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* ── Left panel ── */
+    .panel {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,.1);
+    }
+
+    .controls {
+      width: 280px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .controls h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #4a5568;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: .25rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: .875rem;
+      font-weight: 500;
+      color: #4a5568;
+      margin-bottom: .35rem;
+    }
+
+    .size-row {
+      display: flex;
+      gap: .75rem;
+    }
+
+    .size-row .field { flex: 1; }
+
+    input[type="number"],
+    textarea {
+      width: 100%;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      padding: .5rem .75rem;
+      font-size: .95rem;
+      color: #2d3748;
+      transition: border-color .2s;
+      outline: none;
+    }
+
+    input[type="number"]:focus,
+    textarea:focus { border-color: #667eea; }
+
+    textarea {
+      resize: vertical;
+      min-height: 160px;
+      font-family: inherit;
+    }
+
+    .hint {
+      font-size: .78rem;
+      color: #a0aec0;
+      margin-top: .3rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      border: none;
+      border-radius: 8px;
+      padding: .65rem 1.25rem;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:hover { filter: brightness(1.08); }
+
+    .btn-primary { background: #667eea; color: white; width: 100%; }
+    .btn-pdf    { background: #e53e3e; color: white; }
+
+    /* ── Right panel ── */
+    .output {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .output-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #4a5568;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    #grid-wrapper {
+      overflow-x: auto;
+    }
+
+    #grid-table {
+      border-collapse: collapse;
+      margin: 0 auto;
+    }
+
+    #grid-table td {
+      width: 2rem;
+      height: 2rem;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: 'Courier New', monospace;
+      color: #2d3748;
+      border: 1px solid #e2e8f0;
+    }
+
+    .word-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+
+    .word-tag {
+      background: #ebf4ff;
+      color: #2b6cb0;
+      border-radius: 6px;
+      padding: .25rem .7rem;
+      font-size: .875rem;
+      font-weight: 500;
+    }
+
+    .word-tag.missed {
+      background: #fff5f5;
+      color: #c53030;
+      text-decoration: line-through;
+    }
+
+    .warning {
+      background: #fffaf0;
+      border: 1px solid #f6ad55;
+      color: #c05621;
+      border-radius: 8px;
+      padding: .75rem 1rem;
+      font-size: .875rem;
+    }
+
+    .placeholder {
+      text-align: center;
+      color: #a0aec0;
+      padding: 3rem 1rem;
+      font-size: 1.05rem;
+    }
+
+    /* ── Print styles ── */
+    @media print {
+      body { background: white; }
+      header, .controls, .btn-pdf, .output-header h2 { display: none !important; }
+      .container { padding: 0; display: block; }
+      .output { box-shadow: none; }
+      .panel { box-shadow: none; }
+      #grid-table td { border-color: #ccc; }
+      .word-tag.missed { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>&#9642; Word Search Generator</header>
+
+  <div class="container">
+    <!-- Controls -->
+    <div class="controls panel">
+      <h2>Settings</h2>
+
+      <div class="size-row">
+        <div class="field">
+          <label for="rows">Rows</label>
+          <input type="number" id="rows" value="15" min="5" max="30" />
+        </div>
+        <div class="field">
+          <label for="cols">Columns</label>
+          <input type="number" id="cols" value="15" min="5" max="30" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="words">Words</label>
+        <textarea id="words" placeholder="Enter one word per line&#10;&#10;python&#10;ocean&#10;data&#10;graph"></textarea>
+        <p class="hint">One word per line. Spaces are removed automatically.</p>
+      </div>
+
+      <button class="btn btn-primary" onclick="generate()">
+        &#9654; Generate
+      </button>
+    </div>
+
+    <!-- Output -->
+    <div class="output panel">
+      <div class="output-header">
+        <h2>Word Search</h2>
+        <button class="btn btn-pdf" id="pdf-btn" onclick="exportPDF()" style="display:none">
+          &#8681; Export PDF
+        </button>
+      </div>
+
+      <div id="grid-wrapper">
+        <div class="placeholder">Fill in the settings and click <strong>Generate</strong>.</div>
+      </div>
+
+      <div id="words-section" style="display:none">
+        <div class="output-header" style="margin-bottom:.6rem">
+          <h2>Words to Find</h2>
+        </div>
+        <div id="word-list" class="word-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function generate() {
+      const rows  = parseInt(document.getElementById('rows').value);
+      const cols  = parseInt(document.getElementById('cols').value);
+      const raw   = document.getElementById('words').value;
+      const words = raw.split('\n').map(w => w.trim()).filter(Boolean);
+
+      if (!words.length) {
+        alert('Please enter at least one word.');
+        return;
+      }
+
+      const res  = await fetch('/generate', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ rows, cols, words }),
+      });
+
+      const data = await res.json();
+      renderGrid(data.grid);
+      renderWords(data.placed, data.not_placed);
+
+      document.getElementById('pdf-btn').style.display = 'inline-flex';
+    }
+
+    function renderGrid(grid) {
+      const table = document.createElement('table');
+      table.id = 'grid-table';
+
+      grid.forEach(row => {
+        const tr = document.createElement('tr');
+        row.forEach(cell => {
+          const td = document.createElement('td');
+          td.textContent = cell;
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+
+      const wrapper = document.getElementById('grid-wrapper');
+      wrapper.innerHTML = '';
+      wrapper.appendChild(table);
+    }
+
+    function renderWords(placed, notPlaced) {
+      const section  = document.getElementById('words-section');
+      const listDiv  = document.getElementById('word-list');
+      listDiv.innerHTML = '';
+
+      placed.forEach(w => {
+        const tag = document.createElement('span');
+        tag.className = 'word-tag';
+        tag.textContent = w;
+        listDiv.appendChild(tag);
+      });
+
+      notPlaced.forEach(w => {
+        const tag = document.createElement('span');
+        tag.className = 'word-tag missed';
+        tag.title = 'Could not be placed';
+        tag.textContent = w;
+        listDiv.appendChild(tag);
+      });
+
+      section.style.display = 'block';
+
+      if (notPlaced.length) {
+        let warn = document.getElementById('warn-box');
+        if (!warn) {
+          warn = document.createElement('div');
+          warn.id = 'warn-box';
+          warn.className = 'warning';
+          section.before(warn);
+        }
+        warn.textContent = `⚠ ${notPlaced.length} word(s) could not be placed — try a larger grid.`;
+      } else {
+        const warn = document.getElementById('warn-box');
+        if (warn) warn.remove();
+      }
+    }
+
+    function exportPDF() {
+      window.print();
+    }
+  </script>
+</body>
+</html>
