@@ -72,7 +72,14 @@ def pdf_grid(pdf: FPDF, grid: list, page_w: float) -> None:
     pdf.set_auto_page_break(True, pdf.b_margin)
 
 
-def build_pdf(grid, grid2, grid3, grid4, placed, sentences, paragraph) -> bytes:
+def pdf_title(pdf: FPDF, title: str) -> None:
+    if title:
+        pdf.set_font("Helvetica", "B", 20)
+        pdf.cell(0, 12, title, align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(2)
+
+
+def build_pdf(grid, grid2, grid3, grid4, placed, sentences, paragraph, title="") -> bytes:
     pdf = FPDF(orientation="P", unit="mm", format="A4")
 
     H1 = 18   # heading font size
@@ -82,6 +89,7 @@ def build_pdf(grid, grid2, grid3, grid4, placed, sentences, paragraph) -> bytes:
     # ── Ejercicio 1 ──
     pdf.add_page()
     page_w = pdf.w - pdf.l_margin - pdf.r_margin
+    pdf_title(pdf, title)
     pdf.set_font("Helvetica", "B", H1)
     pdf.cell(0, 12, "Ejercicio 1", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", size=BODY)
@@ -93,6 +101,7 @@ def build_pdf(grid, grid2, grid3, grid4, placed, sentences, paragraph) -> bytes:
 
     # ── Ejercicio 2 ──
     pdf.add_page()
+    pdf_title(pdf, title)
     pdf.set_font("Helvetica", "B", H1)
     pdf.cell(0, 12, "Ejercicio 2", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", size=BODY)
@@ -113,6 +122,7 @@ def build_pdf(grid, grid2, grid3, grid4, placed, sentences, paragraph) -> bytes:
 
     # ── Ejercicio 3 ──
     pdf.add_page()
+    pdf_title(pdf, title)
     pdf.set_font("Helvetica", "B", H1)
     pdf.cell(0, 12, "Ejercicio 3", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", size=BODY)
@@ -140,6 +150,7 @@ def build_pdf(grid, grid2, grid3, grid4, placed, sentences, paragraph) -> bytes:
 
     # ── Ejercicio 4 ──
     pdf.add_page()
+    pdf_title(pdf, title)
     pdf.set_font("Helvetica", "B", H1)
     pdf.cell(0, 12, "Ejercicio 4", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", size=BODY)
@@ -189,6 +200,7 @@ default_cols      = int(params.get("cols", 12))
 default_words     = "\n".join(params.get("words", "").split(",")) if "words" in params else ""
 default_sentences = params.get("sentences", "").split("|") if "sentences" in params else []
 default_paragraph = params.get("paragraph", "")
+default_title     = params.get("title", "")
 
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 with st.sidebar:
@@ -252,6 +264,13 @@ if generate:
         st.query_params["rows"]  = str(int(rows))
         st.query_params["cols"]  = str(int(cols))
         st.query_params["words"] = ",".join(words)
+
+# ── Title input (always visible at the top of the main area) ──────────────────
+if "title" not in st.session_state:
+    st.session_state["title"] = default_title
+title = st.text_input("Título del test (opcional)", key="title")
+if title.strip():
+    st.query_params["title"] = title.strip()
 
 # ── Display ───────────────────────────────────────────────────────────────────
 if "grid" in st.session_state:
@@ -339,7 +358,7 @@ if "grid" in st.session_state:
 
     st.divider()
 
-    pdf_bytes = build_pdf(grid, grid2, grid3, grid4, placed, sentences, paragraph)
+    pdf_bytes = build_pdf(grid, grid2, grid3, grid4, placed, sentences, paragraph, st.session_state.get("title", ""))
     st.download_button(
         label="Exportar PDF",
         data=pdf_bytes,
